@@ -7,13 +7,32 @@ from typing import Optional
 import seaborn as sns
 
 CATEGORY_COLORS = {
-    "T-Shirt": "#E07B54",
-    "Dress"  : "#C06BA0",
-    "Pants"  : "#4A6FA5",
-    "Jacket" : "#7B5E3A",
-    "Shoes"  : "#5B8C5A",
+    "T-Shirt": "#E07B54",    
+    "Shirt": "#D95F02",       
+    "Top": "#F4A261",      
+    "Blouse": "#E76F51",     
+    "Blazer": "#B56576",    
+    "Hoodie": "#9A7B56",      
+    "Outwear": "#6F4E37",    
+    "Polo": "#E6B800",        
+
+    "Pants": "#4A6FA5",      
+    "Shorts": "#1F78B4",      
+    "Skirt": "#9B5DE5",       
+    "Dress": "#C06BA0",       
+
+    "Shoes": "#2A9D8F",     
+    "Hat": "#40916C",       
+
+    "Body": "#A8DADC",     
+    "Undershirt": "#D3D3D3",  
+    
+    "Skip": "#A0A0A0",       
+    "Other": "#808080",       
+    "Not sure": "#BCBD22"     
 }
-DEFAULT_COLOR = "#888888"
+
+DEFAULT_COLOR = "#666666"
 
 def _cat_color(cat: str) -> str:
     return CATEGORY_COLORS.get(cat, DEFAULT_COLOR)
@@ -22,11 +41,11 @@ def plot_dataset_stats(df: pd.DataFrame, save_path: Optional[str] = None) -> Non
     counts = df["category"].value_counts()
     colors = [_cat_color(c) for c in counts.index]
 
-    fig, axes = plt.subplots(1, 2, figsize=(16, 7))
+    fig, axes = plt.subplots(1, 1, figsize=(16, 7))
     fig.suptitle("Analyse de la distribution du Clothing Dataset", fontsize=14, fontweight="bold")
 
     # Graphique à barres
-    ax = axes[0]
+    ax = axes
     bars = ax.bar(counts.index, counts.values, color=colors, edgecolor="white", linewidth=0.8)
     ax.set_title("Volume d'images par catégorie")
     ax.set_xlabel("Catégories")
@@ -34,8 +53,6 @@ def plot_dataset_stats(df: pd.DataFrame, save_path: Optional[str] = None) -> Non
     ax.tick_params(axis="x", rotation=30)
     #for bar, val in zip(bars, counts.values):
         #ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1, str(val), ha="center", va="bottom")
-
-    # Diagramme circulaire
 
 def show_query_results(query_path: str, results: pd.DataFrame, top_k: int = 5, save_path: Optional[str] = None) -> None:
     n_show = min(top_k, len(results))
@@ -123,7 +140,7 @@ def plot_similarity_heatmap(embeddings, df, save_path=None):
     sim_matrix = np.dot(centroids, centroids.T)
     
     # Création d'un masque pour cacher la moitié supérieure diagonale
-    mask = np.triu(np.ones_like(sim_matrix, dtype=bool))
+    mask = np.triu(np.ones_like(sim_matrix, dtype=bool), k=1)
 
     # Configuration de la figure (on agrandit la taille pour aérer le texte)
     plt.figure(figsize=(14, 11))
@@ -136,10 +153,10 @@ def plot_similarity_heatmap(embeddings, df, save_path=None):
         xticklabels=categories, 
         yticklabels=categories,
         annot=True, # Affiche les valeurs
-        fmt=".1f", # 1 decimale
+        fmt=".3f", # 3 decimale
         cmap="YlOrRd",         
-        vmin=0.4,  # borne inf
-        vmax=0.95,         
+        vmin=sim_matrix.min(),  # borne inf
+        vmax=1.0,         
         cbar_kws={'label': 'Score de similarité cosinus ajusté'},
         annot_kws={"size": 9}   # on reduit la taille des scores
     )
