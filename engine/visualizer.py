@@ -136,6 +136,10 @@ def plot_similarity_heatmap(embeddings, df, save_path=None):
         centroids.append(cat_embeds.mean(axis=0))
     
     centroids = np.array(centroids)
+
+    norms = np.linalg.norm(centroids, axis=1, keepdims=True)
+    centroids = centroids / norms
+
     # Matrice de similarité cosinus (produit scalaire )
     sim_matrix = np.dot(centroids, centroids.T)
     
@@ -143,10 +147,9 @@ def plot_similarity_heatmap(embeddings, df, save_path=None):
     mask = np.triu(np.ones_like(sim_matrix, dtype=bool), k=1)
 
     # Configuration de la figure (on agrandit la taille pour aérer le texte)
-    plt.figure(figsize=(14, 11))
+    plt.figure(figsize=(15, 12))
     
-    # Affichage via Seaborn avec ajustement des contrastes (vmin/vmax)
-    # On resserre la palette entre 0.4 et 0.95 pour faire ressortir les différences
+    
     sns.heatmap(
         sim_matrix, 
         mask=mask,
@@ -157,7 +160,7 @@ def plot_similarity_heatmap(embeddings, df, save_path=None):
         cmap="YlOrRd",         
         vmin=sim_matrix.min(),  # borne inf
         vmax=1.0,         
-        cbar_kws={'label': 'Score de similarité cosinus ajusté'},
+        cbar_kws={'label': 'Score de similarité cosinus'},
         annot_kws={"size": 9}   # on reduit la taille des scores
     )
     
