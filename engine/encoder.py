@@ -6,6 +6,9 @@ from PIL import Image
 import numpy as np
 from typing import Union, Tuple
 
+import cv2
+from tqdm import tqdm
+
 TRANSFORM = transforms.Compose([
     transforms.Resize((224, 224)),
     transforms.ToTensor(),
@@ -93,3 +96,63 @@ class ImageEncoder:
 
         embeddings = np.vstack(all_embeddings) if all_embeddings else np.empty((0, EMBEDDING_DIM))
         return embeddings, valid_paths
+
+class ColorHistogramEncoder:
+
+    def __init__(self, bins: int = 32):
+        self.bins = bins
+        # 3 canaux HSV × bins = vecteur de taille 3*bins
+        self.embedding_dim = bins * 3
+
+    def encode(self, image) -> np.ndarray:
+        if isinstance(image, str):
+            img = np.array(Image.open(image).convert("RGB"))
+        else:
+            img = np.array(image.convert("RGB"))
+        
+        hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+        hist = []
+        for ch in range(3):
+            h = np.histogram(hsv[:,:,ch], bins=self.bins, range=(0,256))[0]
+            hist.append(h.astype(np.float32))
+        
+        feat = np.concatenate(hist)
+        norm = np.linalg.norm(feat)
+        return feat / (norm + 1e-10)
+
+    def encode_batch(self, image_paths: list, batch_size: int = 64):
+        embeddings, valid_paths = [], []
+        for path in tqdm(image_paths, desc="Encodage histogramme", unit="img"):
+            try:
+                embeddings.append(self.encode(path))
+                valid_paths.append(path)
+            except Exception as e:
+                print(f"Image ignorée ({path}): {e}")
+        return np.vstack(embeddings) if embeddings else np.empty((0, self.embedding_dim)), valid_paths
+
+
+class PixelEncoder:
+    def __init__(self, size: int = 32):
+        self.size = size
+        self.embedding_dim = size * size * 3
+
+    def encode(self, image) -> np.ndarray:
+        if isinstance(image, str):
+            img = Image.open(image).convert("RGB")
+        else:
+            img = image.convert("RGB")
+        img = img.resize((self.size, self.size))
+        feat = np.array(img).flatten().astype(np.float32)
+        norm = np.linalg.norm(feat)
+        return feat / (norm + 1e-10)
+
+    def encode_batch(self, image_paths: list, batch_size: int = 64):
+        from tqdm import tqdm
+        embeddings, valid_paths = [], []
+        for path in tqdm(image_paths, desc="Encodage pixels", unit="img"):
+            try:
+                embeddings.append(self.encode(path))
+                valid_paths.append(path)
+            except Exception as e:
+                print(f"Image ignorée ({path}): {e}")
+        return np.vstack(embeddings) if embeddings else np.empty((0, self.embedding_dim)), valid_paths
