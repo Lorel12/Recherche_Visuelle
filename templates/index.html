@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moteur de Recherche Visuel - ENSPY</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="main-container">
+    <h1 class="main-title">Moteur de Recherche Visuel </h1>
+    <p class="sub-header">Téléversez une image pour interroger la base de données sémantique de l'architecture ResNet50.</p>
+    
+    <div class="upload-section">
+        <form id="uploadForm">
+            <div class="file-input-wrapper">
+                <input type="file" id="imageInput" accept="image/*" required>
+            </div>
+            <button type="submit" id="submitButton">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                Rechercher
+            </button>
+        </form>
+    </div>
+
+    <h2 class="results-title">Top-5 Résultats Proches :</h2>
+    <div class="result-container" id="results">
+        <div class="empty-results">
+            Veuillez téléverser une image ci-dessus pour lancer le moteur de recherche visuelle.
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fileInput = document.getElementById('imageInput');
+    const formData = new FormData();
+    formData.append('image', fileInput.files[0]);
+
+    const resDiv = document.getElementById('results');
+    resDiv.innerHTML = `<div class="loading-text">Extraction de l'embedding profond & calcul de proximité...</div>`;
+
+    try {
+        const response = await fetch('/search', { method: 'POST', body: formData });
+        const data = await response.json();
+
+        if(data.status === 'success') {
+            resDiv.innerHTML = "";
+            data.results.forEach(res => {
+                let rawName = res.image_name;
+                let cleanName = rawName.toLowerCase().endsWith('.jpg') ? rawName : rawName + '.jpg';
+
+                resDiv.innerHTML += `
+                    <div class="card">
+                        <div class="image-wrapper">
+                            <img src="/dataset-images/${cleanName}" alt="${res.category}">
+                        </div>
+                        <div class="category">${res.category}</div>
+                        <div>
+                            <span class="score-badge">Similarité : ${(res.score * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="filename-wrapper">
+                            <span class="filename">${cleanName}</span>
+                        </div>
+                    </div>`;
+            });
+        } else {
+            resDiv.innerHTML = `<div class="error-message">Une erreur est survenue lors de la recherche : ${data.error}</div>`;
+        }
+    } catch (err) {
+        resDiv.innerHTML = `<div class="error-message">Impossible de contacter le serveur de recherche visuelle.</div>`;
+    }
+});
+</script>
+
+</body>
+</html>
