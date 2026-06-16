@@ -25,9 +25,6 @@ df_cleaned = df[~df['label'].isin(['Not sure', 'Skip'])].reset_index(drop=True)
 
 image_files = df_cleaned['image'].tolist()
 
-print(f"Index vectoriel chargé : {embeddings.shape[0]} embeddings.")
-print(f"Catalogue d'images nettoyé : {len(image_files)} fichiers valides.")
-
 assert len(image_files) == embeddings.shape[0], f"Erreur : Alignement rompu ! {len(image_files)} images vs {embeddings.shape[0]} embeddings."
 
 @app.route("/", methods=["GET"])
